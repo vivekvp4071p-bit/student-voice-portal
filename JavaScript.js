@@ -1,10 +1,25 @@
+// ---------- FIREBASE SETUP ----------
+const firebaseConfig = {
+    apiKey: "AIzaSyA_4g0Fy9Hvyd3fQw3TgugVkohwP7TG7Pc",
+    authDomain: "student-voice-portal-10a81.firebaseapp.com",
+    projectId: "student-voice-portal-10a81",
+    storageBucket: "student-voice-portal-10a81.firebasestorage.app",
+    messagingSenderId: "645689126698",
+    appId: "1:645689126698:web:01f5e8a0fc6dbc116ab853",
+    measurementId: "G-T7Z5Q3PQX6"
+};
 
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ---------- ADMINS ----------
 const admins = [
     { username: "Vivekvp4071@", password: "vivek4418" },
     { username: "admin2", password: "password123" },
     { username: "warden1", password: "warden123" }
 ];
 
+// ---------- ROLE SWITCH ----------
 function setRole(role) {
     document.getElementById("role").value = role;
 
@@ -28,20 +43,11 @@ function setRole(role) {
     }
 }
 
-
-function getStudents() {
-    return JSON.parse(localStorage.getItem("students") || "[]");
-}
-
-function saveStudents(data) {
-    localStorage.setItem("students", JSON.stringify(data));
-}
-
-
+// ---------- STUDENT REGISTRATION ----------
 const registerForm = document.getElementById("registerForm");
 
 if (registerForm) {
-    registerForm.addEventListener("submit", function (e) {
+    registerForm.addEventListener("submit", async function (e) {
         e.preventDefault();
 
         let studentId = document.getElementById("regStudentId").value.trim();
@@ -55,40 +61,47 @@ if (registerForm) {
         let password = document.getElementById("regPassword").value;
 
         let regError = document.getElementById("regError");
-        let students = getStudents();
+        regError.innerText = "";
 
-        
-        let idExists = students.some(s => (s.studentId || "").toLowerCase() === studentId.toLowerCase());
-        let usernameExists = students.some(s => (s.username || "").toLowerCase() === username.toLowerCase());
-        let emailExists = students.some(s => (s.email || "").toLowerCase() === email);
-        let isAdminName = admins.some(a => a.username.toLowerCase() === username.toLowerCase());
+        try {
+            const snapshot = await db.collection("students").get();
+            const students = snapshot.docs.map(doc => doc.data());
 
-        if (idExists) {
-            regError.innerText = "ID Card Already Exit";
-            return;
+            let idExists = students.some(s => (s.studentId || "").toLowerCase() === studentId.toLowerCase());
+            let usernameExists = students.some(s => (s.username || "").toLowerCase() === username.toLowerCase());
+            let emailExists = students.some(s => (s.email || "").toLowerCase() === email);
+            let isAdminName = admins.some(a => a.username.toLowerCase() === username.toLowerCase());
+
+            if (idExists) {
+                regError.innerText = "ID Card Already Exists";
+                return;
+            }
+            if (usernameExists || username.toLowerCase() === "student" || isAdminName) {
+                regError.innerText = "Username already exists.";
+                return;
+            }
+            if (emailExists) {
+                regError.innerText = "Email ID already exists";
+                return;
+            }
+
+            await db.collection("students").add({
+                studentId, rollNo, name, email, gender, branch, division, username, password
+            });
+
+            alert("Registration Successful! Please Login.");
+            window.location.href = "index.html";
+        } catch (err) {
+            regError.innerText = "Error: " + err.message;
         }
-        if (usernameExists || username.toLowerCase() === "student" || isAdminName) {
-            regError.innerText = "Username is already Exit.";
-            return;
-        }
-        if (emailExists) {
-            regError.innerText = "Email Id already Exit";
-            return;
-        }
-
-        students.push({ studentId, rollNo, name, email, gender, branch, division, username, password });
-        saveStudents(students);
-
-        alert("Registration Successful! Please Login.");
-        window.location.href = "index.html";
     });
 }
 
-
+// ---------- FORGOT PASSWORD ----------
 const forgotPasswordForm = document.getElementById("forgotPasswordForm");
 
 if (forgotPasswordForm) {
-    forgotPasswordForm.addEventListener("submit", function (e) {
+    forgotPasswordForm.addEventListener("submit", async function (e) {
         e.preventDefault();
 
         let studentId = document.getElementById("fpStudentId").value.trim();
@@ -96,68 +109,78 @@ if (forgotPasswordForm) {
         let newPassword = document.getElementById("fpNewPassword").value;
         let confirmPassword = document.getElementById("fpConfirmPassword").value;
         let fpError = document.getElementById("fpError");
+        fpError.innerText = "";
 
         if (newPassword !== confirmPassword) {
-            fpError.innerText = "Enter Correct Password";
+            fpError.innerText = "Passwords do not match!";
             return;
         }
 
-        let students = getStudents();
-        let studentIndex = students.findIndex(
-            s => (s.studentId || "").toLowerCase() === studentId.toLowerCase() &&
-                 (s.email || "").toLowerCase() === email
-        );
+        try {
+            const snapshot = await db.collection("students").get();
+            const foundDoc = snapshot.docs.find(doc => {
+                const s = doc.data();
+                return (s.studentId || "").toLowerCase() === studentId.toLowerCase() &&
+                       (s.email || "").toLowerCase() === email;
+            });
 
-        if (studentIndex === -1) {
-            fpError.innerText = "The Student ID or Email ID is incorrect!";
-            return;
+            if (!foundDoc) {
+                fpError.innerText = "The Student ID or Email ID is incorrect!";
+                return;
+            }
+
+            await db.collection("students").doc(foundDoc.id).update({ password: newPassword });
+
+            alert("Password Reset Successful! Ab naye password se login karo.");
+            window.location.href = "index.html";
+        } catch (err) {
+            fpError.innerText = "Error: " + err.message;
         }
-
-        students[studentIndex].password = newPassword;
-        saveStudents(students);
-
-        alert("Password Reset Successful! Ab naye password se login karo.");
-        window.location.href = "index.html";
     });
 }
 
-
+// ---------- LOGIN ----------
 const loginForm = document.getElementById("loginForm");
 
 if (loginForm) {
-
-    loginForm.addEventListener("submit", function (e) {
-
+    loginForm.addEventListener("submit", async function (e) {
         e.preventDefault();
 
         let role = document.getElementById("role").value;
         let username = document.getElementById("username").value.trim();
         let password = document.getElementById("password").value;
+        let errorEl = document.getElementById("error");
+        errorEl.innerText = "";
 
         if (role === "student") {
-            let students = getStudents();
-            let foundStudent = students.find(
-                s => ((s.username || "").toLowerCase() === username.toLowerCase() ||
-                      (s.studentId || "").toLowerCase() === username.toLowerCase()) &&
-                      s.password === password
-            );
+            try {
+                const snapshot = await db.collection("students").get();
+                const students = snapshot.docs.map(doc => doc.data());
 
-            if ((username === "student" && password === "student123") || foundStudent) {
-                sessionStorage.setItem("userRole", "student");
-                sessionStorage.setItem("studentName", foundStudent ? foundStudent.name : "Student");
-                sessionStorage.setItem("studentId", foundStudent ? foundStudent.studentId : "DEMO-01");
-                sessionStorage.setItem("studentRollNo", foundStudent ? foundStudent.rollNo : "N/A");
-                sessionStorage.setItem("studentEmail", foundStudent ? foundStudent.email : "N/A");
-                sessionStorage.setItem("studentGender", foundStudent ? foundStudent.gender : "N/A");
-                sessionStorage.setItem("studentBranch", foundStudent ? foundStudent.branch : "N/A");
-                sessionStorage.setItem("studentDivision", foundStudent ? foundStudent.division : "N/A");
-                sessionStorage.setItem("studentUsername", foundStudent ? foundStudent.username : "student");
-                window.location.href = "Student_login.html";
-            } else {
-                document.getElementById("error").innerText = "Invalid Student ID / Username or Password!";
+                let foundStudent = students.find(
+                    s => ((s.username || "").toLowerCase() === username.toLowerCase() ||
+                          (s.studentId || "").toLowerCase() === username.toLowerCase()) &&
+                          s.password === password
+                );
+
+                if ((username === "student" && password === "student123") || foundStudent) {
+                    sessionStorage.setItem("userRole", "student");
+                    sessionStorage.setItem("studentName", foundStudent ? foundStudent.name : "Student");
+                    sessionStorage.setItem("studentId", foundStudent ? foundStudent.studentId : "DEMO-01");
+                    sessionStorage.setItem("studentRollNo", foundStudent ? foundStudent.rollNo : "N/A");
+                    sessionStorage.setItem("studentEmail", foundStudent ? foundStudent.email : "N/A");
+                    sessionStorage.setItem("studentGender", foundStudent ? foundStudent.gender : "N/A");
+                    sessionStorage.setItem("studentBranch", foundStudent ? foundStudent.branch : "N/A");
+                    sessionStorage.setItem("studentDivision", foundStudent ? foundStudent.division : "N/A");
+                    sessionStorage.setItem("studentUsername", foundStudent ? foundStudent.username : "student");
+                    window.location.href = "Student_login.html";
+                } else {
+                    errorEl.innerText = "Invalid Student ID / Username or Password!";
+                }
+            } catch (err) {
+                errorEl.innerText = "Login error: " + err.message;
             }
-        }
-        else if (role === "admin") {
+        } else if (role === "admin") {
             let foundAdmin = admins.find(
                 a => a.username === username && a.password === password
             );
@@ -167,15 +190,12 @@ if (loginForm) {
                 sessionStorage.setItem("adminUsername", foundAdmin.username);
                 window.location.href = "Admin_login.html";
             } else {
-                document.getElementById("error").innerText = "Invalid Username or Password!";
+                errorEl.innerText = "Invalid Username or Password!";
             }
+        } else {
+            errorEl.innerText = "Invalid Username or Password!";
         }
-        else {
-            document.getElementById("error").innerText = "Invalid Username or Password!";
-        }
-
     });
-
 }
 
 // ---------- LOGOUT ----------
@@ -184,16 +204,7 @@ function logout() {
     window.location.href = "index.html";
 }
 
-// ---------- COMPLAINTS STORAGE ----------
-function getComplaints() {
-    return JSON.parse(localStorage.getItem("complaints") || "[]");
-}
-
-function saveComplaints(data) {
-    localStorage.setItem("complaints", JSON.stringify(data));
-}
-
-// ---------- IMAGE PREVIEW ON COMPLAINT FORM ----------
+// ---------- IMAGE PREVIEW (Auto-compress for Firestore 1MB limit) ----------
 const imageInput = document.getElementById("complaintImage");
 const imagePreview = document.getElementById("imagePreview");
 let selectedImageBase64 = "";
@@ -204,11 +215,22 @@ if (imageInput) {
         if (file) {
             const reader = new FileReader();
             reader.onload = function (e) {
-                selectedImageBase64 = e.target.result;
-                if (imagePreview) {
-                    imagePreview.src = selectedImageBase64;
-                    imagePreview.style.display = "block";
-                }
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement("canvas");
+                    const maxWidth = 800;
+                    const scale = Math.min(1, maxWidth / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    selectedImageBase64 = canvas.toDataURL("image/jpeg", 0.7);
+                    if (imagePreview) {
+                        imagePreview.src = selectedImageBase64;
+                        imagePreview.style.display = "block";
+                    }
+                };
+                img.src = e.target.result;
             };
             reader.readAsDataURL(file);
         } else {
@@ -224,18 +246,16 @@ if (imageInput) {
 const complaintForm = document.getElementById("complaintForm");
 
 if (complaintForm) {
-
     if (sessionStorage.getItem("userRole") !== "student") {
         window.location.href = "index.html";
     }
 
-    complaintForm.addEventListener("submit", function (e) {
-
+    complaintForm.addEventListener("submit", async function (e) {
         e.preventDefault();
 
         try {
             let complaint = {
-                id: Date.now(),
+                createdAt: Date.now(),
                 studentId: sessionStorage.getItem("studentId") || "N/A",
                 rollNo: sessionStorage.getItem("studentRollNo") || "N/A",
                 student: sessionStorage.getItem("studentName") || "Student",
@@ -252,26 +272,20 @@ if (complaintForm) {
                 status: "Pending"
             };
 
-            let data = getComplaints();
-            data.push(complaint);
-            saveComplaints(data);
+            await db.collection("complaints").add(complaint);
 
             alert("Complaint Submitted Successfully!");
             window.location.href = "Student_login.html";
-
         } catch (err) {
-            alert("Submit failed! The image size might be too large (try a smaller photo). Error: " + err.message);
+            alert("Submit failed! Error: " + err.message);
         }
-
     });
-
 }
 
 // ---------- STUDENT DASHBOARD ----------
 const studentTable = document.getElementById("studentComplaints");
 
 if (studentTable) {
-
     if (sessionStorage.getItem("userRole") !== "student") {
         window.location.href = "index.html";
     }
@@ -282,87 +296,101 @@ if (studentTable) {
     }
 
     let currentUsername = sessionStorage.getItem("studentUsername") || "student";
-    let data = getComplaints().filter(item => item.studentUsername === currentUsername || !item.studentUsername);
 
-    studentTable.innerHTML = "";
+    db.collection("complaints")
+        .orderBy("createdAt", "desc")
+        .onSnapshot(function (snapshot) {
+            studentTable.innerHTML = "";
+            snapshot.forEach(function (doc) {
+                const item = doc.data();
+                if (item.studentUsername !== currentUsername) return;
 
-    data.forEach(function (item) {
-        let imgHTML = item.image
-            ? `<img src="${item.image}" alt="Complaint Image" class="complaint-thumb" onclick="window.open('${item.image}')">`
-            : "No Image";
+                let imgHTML = item.image
+                    ? `<img src="${item.image}" alt="Complaint Image" class="complaint-thumb" onclick="openImage('${doc.id}')">`
+                    : "No Image";
 
-        studentTable.innerHTML += `
-        <tr>
-            <td>${escapeHTML(item.title)}</td>
-            <td>${escapeHTML(item.category)}</td>
-            <td>${escapeHTML(item.location)}</td>
-            <td>${imgHTML}</td>
-            <td>${escapeHTML(item.status)}</td>
-        </tr>
-        `;
-    });
-
+                studentTable.innerHTML += `
+                <tr>
+                    <td>${escapeHTML(item.title)}</td>
+                    <td>${escapeHTML(item.category)}</td>
+                    <td>${escapeHTML(item.location)}</td>
+                    <td>${imgHTML}</td>
+                    <td>${escapeHTML(item.status)}</td>
+                </tr>
+                `;
+            });
+        });
 }
 
 // ---------- ADMIN DASHBOARD ----------
 const adminTable = document.getElementById("adminComplaints");
 
 if (adminTable) {
-
     if (sessionStorage.getItem("userRole") !== "admin") {
         window.location.href = "index.html";
     }
 
     displayComplaints();
-
 }
 
 function displayComplaints() {
-
-    let data = getComplaints();
     let table = document.getElementById("adminComplaints");
     if (!table) return;
 
-    table.innerHTML = "";
+    db.collection("complaints")
+        .orderBy("createdAt", "desc")
+        .onSnapshot(function (snapshot) {
+            table.innerHTML = "";
+            snapshot.forEach(function (doc) {
+                const item = doc.data();
+                const docId = doc.id;
 
-    data.forEach(function (item, index) {
-        let imgHTML = item.image
-            ? `<img src="${item.image}" alt="Complaint Image" class="complaint-thumb" onclick="window.open('${item.image}')">`
-            : "No Image";
+                let imgHTML = item.image
+                    ? `<img src="${item.image}" alt="Complaint Image" class="complaint-thumb" onclick="openImage('${docId}')">`
+                    : "No Image";
 
-        table.innerHTML += `
-        <tr>
-            <td>${escapeHTML(item.studentId || "N/A")}</td>
-            <td>${escapeHTML(item.rollNo || "N/A")}</td>
-            <td>${escapeHTML(item.student)}</td>
-            <td>${escapeHTML(item.branch || "N/A")}</td>
-            <td>${escapeHTML(item.division || "N/A")}</td>
-            <td>${escapeHTML(item.gender || "N/A")}</td>
-            <td>${escapeHTML(item.email || "N/A")}</td>
-            <td>${escapeHTML(item.title)}</td>
-            <td>${escapeHTML(item.category)}</td>
-            <td>${escapeHTML(item.location)}</td>
-            <td>${escapeHTML(item.description)}</td>
-            <td>${imgHTML}</td>
-            <td>${escapeHTML(item.status)}</td>
-            <td>
-                <select onchange="updateStatus(${index}, this.value)">
-                    <option ${item.status === "Pending" ? "selected" : ""}>Pending</option>
-                    <option ${item.status === "In Progress" ? "selected" : ""}>In Progress</option>
-                    <option ${item.status === "Resolved" ? "selected" : ""}>Resolved</option>
-                </select>
-            </td>
-        </tr>
-        `;
-    });
-
+                table.innerHTML += `
+                <tr>
+                    <td>${escapeHTML(item.studentId || "N/A")}</td>
+                    <td>${escapeHTML(item.rollNo || "N/A")}</td>
+                    <td>${escapeHTML(item.student)}</td>
+                    <td>${escapeHTML(item.branch || "N/A")}</td>
+                    <td>${escapeHTML(item.division || "N/A")}</td>
+                    <td>${escapeHTML(item.gender || "N/A")}</td>
+                    <td>${escapeHTML(item.email || "N/A")}</td>
+                    <td>${escapeHTML(item.title)}</td>
+                    <td>${escapeHTML(item.category)}</td>
+                    <td>${escapeHTML(item.location)}</td>
+                    <td>${escapeHTML(item.description)}</td>
+                    <td>${imgHTML}</td>
+                    <td>${escapeHTML(item.status)}</td>
+                    <td>
+                        <select onchange="updateStatus('${docId}', this.value)">
+                            <option ${item.status === "Pending" ? "selected" : ""}>Pending</option>
+                            <option ${item.status === "In Progress" ? "selected" : ""}>In Progress</option>
+                            <option ${item.status === "Resolved" ? "selected" : ""}>Resolved</option>
+                        </select>
+                    </td>
+                </tr>
+                `;
+            });
+        });
 }
 
-function updateStatus(index, status) {
-    let data = getComplaints();
-    data[index].status = status;
-    saveComplaints(data);
-    displayComplaints();
+async function updateStatus(docId, status) {
+    try {
+        await db.collection("complaints").doc(docId).update({ status: status });
+    } catch (err) {
+        alert("Status update failed: " + err.message);
+    }
+}
+
+async function openImage(docId) {
+    const doc = await db.collection("complaints").doc(docId).get();
+    if (doc.exists && doc.data().image) {
+        const win = window.open();
+        win.document.write(`<img src="${doc.data().image}" style="max-width:100%;">`);
+    }
 }
 
 function escapeHTML(value) {
