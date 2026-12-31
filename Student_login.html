@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <h2>Student Voice</h2>
+
+    <nav>
+        <a href="Student_login.html">Dashboard</a>
+        <a href="Contact.html">New Complaint</a>
+        <button onclick="logout()">Logout</button>
+    </nav>
+</header>
+
+<div class="container">
+
+    <h1>Student Dashboard</h1>
+
+    <div class="dashboard-box">
+
+        <h3 id="welcomeStudent">Welcome, Student!</h3>
+
+        <p>Submit your college complaints and track their status.</p>
+
+        <a href="Contact.html" class="btn">
+            Submit Complaint
+        </a>
+
+    </div>
+
+    <h2>My Complaints</h2>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Location</th>
+                    <th>Image</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody id="studentComplaints"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+<p style="text-align: center;">&copy;Vivekvp.</p>
+<script src="JavaScript.js"></script>
+
+</body>
+</html>

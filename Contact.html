@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submit Complaint</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+
+    <h2>Student Voice</h2>
+
+    <nav>
+        <a href="Student_login.html">Dashboard</a>
+        <button onclick="logout()">Logout</button>
+    </nav>
+
+</header>
+
+<div class="form-container">
+
+    <h1>College Complaints</h1>
+
+    <form id="complaintForm">
+
+        <label>Select Category:</label>
+        <select id="category" required>
+            <option value="">Select Category</option>
+            <option>College</option>
+            <option>Hostel</option>
+            <option>Mess</option>
+        </select>
+
+        <label>Issue Title:</label>
+        <input type="text" id="title" required>
+
+        <label>Location / Room:</label>
+        <input type="text" id="location" required>
+
+        <label>Describe Your Complaint:</label>
+        <textarea id="description" rows="5" required></textarea>
+
+        <label>Upload Image (Optional):</label>
+        <input type="file" id="complaintImage" accept="image/*" >
+        <img id="imagePreview" style="display:none; max-width:100%; margin-top:10px; border-radius:6px; border:1px solid #333;" alt="Preview">
+        <p style="text-align: left; font-size: smaller;">Upload Image Less than 5MB</p>
+
+        <button type="submit">Submit Complaint</button>
+
+    </form>
+
+</div>
+
+<script src="JavaScript.js"></script>
+
+</body>
+</html>
