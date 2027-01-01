@@ -11,12 +11,11 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+const auth = firebase.auth();
 
-// ---------- ADMINS ----------
-const admins = [
-    { username: "Vivekvp4071@", password: "vivek4418" },
-    { username: "admin2", password: "password123" },
-    { username: "warden1", password: "warden123" }
+// Replace this with the EXACT admin email you just added in Firebase Authentication
+const ADMIN_EMAILS = [
+    "vivekvp4071@gmail.com"
 ];
 
 // ---------- ROLE SWITCH ----------
@@ -32,13 +31,13 @@ function setRole(role) {
         if (role === "student") {
             btnStudent.classList.add("active-role");
             btnAdmin.classList.remove("active-role");
-            if (usernameLabel) usernameLabel.innerText = "Student ID / Username";
-            if (usernameInput) usernameInput.placeholder = "Enter Student ID or Username";
+            if (usernameLabel) usernameLabel.innerText = "Student Email";
+            if (usernameInput) usernameInput.placeholder = "Enter Registered Email";
         } else {
             btnAdmin.classList.add("active-role");
             btnStudent.classList.remove("active-role");
-            if (usernameLabel) usernameLabel.innerText = "Admin Username";
-            if (usernameInput) usernameInput.placeholder = "Enter Admin Username";
+            if (usernameLabel) usernameLabel.innerText = "Admin Email";
+            if (usernameInput) usernameInput.placeholder = "Enter Admin Email";
         }
     }
 }
@@ -64,32 +63,17 @@ if (registerForm) {
         regError.innerText = "";
 
         try {
-            const snapshot = await db.collection("students").get();
-            const students = snapshot.docs.map(doc => doc.data());
+            // 1. Create secure login in Firebase Auth
+            const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+            const uid = userCredential.user.uid;
 
-            let idExists = students.some(s => (s.studentId || "").toLowerCase() === studentId.toLowerCase());
-            let usernameExists = students.some(s => (s.username || "").toLowerCase() === username.toLowerCase());
-            let emailExists = students.some(s => (s.email || "").toLowerCase() === email);
-            let isAdminName = admins.some(a => a.username.toLowerCase() === username.toLowerCase());
-
-            if (idExists) {
-                regError.innerText = "ID Card Already Exists";
-                return;
-            }
-            if (usernameExists || username.toLowerCase() === "student" || isAdminName) {
-                regError.innerText = "Username already exists.";
-                return;
-            }
-            if (emailExists) {
-                regError.innerText = "Email ID already exists";
-                return;
-            }
-
-            await db.collection("students").add({
-                studentId, rollNo, name, email, gender, branch, division, username, password
+            // 2. Save profile details in Firestore (NO password stored)
+            await db.collection("students").doc(uid).set({
+                studentId, rollNo, name, email, gender, branch, division, username
             });
 
             alert("Registration Successful! Please Login.");
+            await auth.signOut();
             window.location.href = "index.html";
         } catch (err) {
             regError.innerText = "Error: " + err.message;
@@ -104,34 +88,13 @@ if (forgotPasswordForm) {
     forgotPasswordForm.addEventListener("submit", async function (e) {
         e.preventDefault();
 
-        let studentId = document.getElementById("fpStudentId").value.trim();
         let email = document.getElementById("fpEmail").value.trim().toLowerCase();
-        let newPassword = document.getElementById("fpNewPassword").value;
-        let confirmPassword = document.getElementById("fpConfirmPassword").value;
         let fpError = document.getElementById("fpError");
         fpError.innerText = "";
 
-        if (newPassword !== confirmPassword) {
-            fpError.innerText = "Passwords do not match!";
-            return;
-        }
-
         try {
-            const snapshot = await db.collection("students").get();
-            const foundDoc = snapshot.docs.find(doc => {
-                const s = doc.data();
-                return (s.studentId || "").toLowerCase() === studentId.toLowerCase() &&
-                       (s.email || "").toLowerCase() === email;
-            });
-
-            if (!foundDoc) {
-                fpError.innerText = "The Student ID or Email ID is incorrect!";
-                return;
-            }
-
-            await db.collection("students").doc(foundDoc.id).update({ password: newPassword });
-
-            alert("Password Reset Successful! Ab naye password se login karo.");
+            await auth.sendPasswordResetEmail(email);
+            alert("Password reset link sent! Check your Email inbox.");
             window.location.href = "index.html";
         } catch (err) {
             fpError.innerText = "Error: " + err.message;
@@ -147,59 +110,48 @@ if (loginForm) {
         e.preventDefault();
 
         let role = document.getElementById("role").value;
-        let username = document.getElementById("username").value.trim();
+        let email = document.getElementById("username").value.trim().toLowerCase();
         let password = document.getElementById("password").value;
         let errorEl = document.getElementById("error");
         errorEl.innerText = "";
 
-        if (role === "student") {
-            try {
-                const snapshot = await db.collection("students").get();
-                const students = snapshot.docs.map(doc => doc.data());
+        try {
+            const userCredential = await auth.signInWithEmailAndPassword(email, password);
+            const user = userCredential.user;
 
-                let foundStudent = students.find(
-                    s => ((s.username || "").toLowerCase() === username.toLowerCase() ||
-                          (s.studentId || "").toLowerCase() === username.toLowerCase()) &&
-                          s.password === password
-                );
-
-                if ((username === "student" && password === "student123") || foundStudent) {
-                    sessionStorage.setItem("userRole", "student");
-                    sessionStorage.setItem("studentName", foundStudent ? foundStudent.name : "Student");
-                    sessionStorage.setItem("studentId", foundStudent ? foundStudent.studentId : "DEMO-01");
-                    sessionStorage.setItem("studentRollNo", foundStudent ? foundStudent.rollNo : "N/A");
-                    sessionStorage.setItem("studentEmail", foundStudent ? foundStudent.email : "N/A");
-                    sessionStorage.setItem("studentGender", foundStudent ? foundStudent.gender : "N/A");
-                    sessionStorage.setItem("studentBranch", foundStudent ? foundStudent.branch : "N/A");
-                    sessionStorage.setItem("studentDivision", foundStudent ? foundStudent.division : "N/A");
-                    sessionStorage.setItem("studentUsername", foundStudent ? foundStudent.username : "student");
-                    window.location.href = "Student_login.html";
+            if (role === "admin") {
+                if (ADMIN_EMAILS.includes(user.email.toLowerCase())) {
+                    sessionStorage.setItem("userRole", "admin");
+                    sessionStorage.setItem("adminEmail", user.email);
+                    window.location.href = "Admin_login.html";
                 } else {
-                    errorEl.innerText = "Invalid Student ID / Username or Password!";
+                    await auth.signOut();
+                    errorEl.innerText = "This account does not have Admin access!";
                 }
-            } catch (err) {
-                errorEl.innerText = "Login error: " + err.message;
-            }
-        } else if (role === "admin") {
-            let foundAdmin = admins.find(
-                a => a.username === username && a.password === password
-            );
-
-            if (foundAdmin) {
-                sessionStorage.setItem("userRole", "admin");
-                sessionStorage.setItem("adminUsername", foundAdmin.username);
-                window.location.href = "Admin_login.html";
             } else {
-                errorEl.innerText = "Invalid Username or Password!";
+                const doc = await db.collection("students").doc(user.uid).get();
+                const s = doc.exists ? doc.data() : {};
+
+                sessionStorage.setItem("userRole", "student");
+                sessionStorage.setItem("studentName", s.name || "Student");
+                sessionStorage.setItem("studentId", s.studentId || "N/A");
+                sessionStorage.setItem("studentRollNo", s.rollNo || "N/A");
+                sessionStorage.setItem("studentEmail", user.email);
+                sessionStorage.setItem("studentGender", s.gender || "N/A");
+                sessionStorage.setItem("studentBranch", s.branch || "N/A");
+                sessionStorage.setItem("studentDivision", s.division || "N/A");
+                sessionStorage.setItem("studentUsername", s.username || user.email);
+                window.location.href = "Student_login.html";
             }
-        } else {
-            errorEl.innerText = "Invalid Username or Password!";
+        } catch (err) {
+            errorEl.innerText = "Login failed: " + err.message;
         }
     });
 }
 
 // ---------- LOGOUT ----------
-function logout() {
+async function logout() {
+    await auth.signOut();
     sessionStorage.clear();
     window.location.href = "index.html";
 }
@@ -246,24 +198,34 @@ if (imageInput) {
 const complaintForm = document.getElementById("complaintForm");
 
 if (complaintForm) {
-    if (sessionStorage.getItem("userRole") !== "student") {
-        window.location.href = "index.html";
-    }
+    auth.onAuthStateChanged(function (user) {
+        if (!user) {
+            window.location.href = "index.html";
+        }
+    });
 
     complaintForm.addEventListener("submit", async function (e) {
         e.preventDefault();
 
+        const user = auth.currentUser;
+        if (!user) {
+            alert("Please login first!");
+            window.location.href = "index.html";
+            return;
+        }
+
         try {
             let complaint = {
                 createdAt: Date.now(),
+                uid: user.uid,
                 studentId: sessionStorage.getItem("studentId") || "N/A",
                 rollNo: sessionStorage.getItem("studentRollNo") || "N/A",
                 student: sessionStorage.getItem("studentName") || "Student",
-                email: sessionStorage.getItem("studentEmail") || "N/A",
+                email: user.email,
                 gender: sessionStorage.getItem("studentGender") || "N/A",
                 branch: sessionStorage.getItem("studentBranch") || "N/A",
                 division: sessionStorage.getItem("studentDivision") || "N/A",
-                studentUsername: sessionStorage.getItem("studentUsername") || "student",
+                studentUsername: sessionStorage.getItem("studentUsername") || user.email,
                 category: document.getElementById("category").value,
                 title: document.getElementById("title").value,
                 location: document.getElementById("location").value,
@@ -286,51 +248,55 @@ if (complaintForm) {
 const studentTable = document.getElementById("studentComplaints");
 
 if (studentTable) {
-    if (sessionStorage.getItem("userRole") !== "student") {
-        window.location.href = "index.html";
-    }
+    auth.onAuthStateChanged(function (user) {
+        if (!user) {
+            window.location.href = "index.html";
+            return;
+        }
 
-    const welcomeEl = document.getElementById("welcomeStudent");
-    if (welcomeEl) {
-        welcomeEl.innerText = "Welcome to Student Dashboard!";
-    }
+        const welcomeEl = document.getElementById("welcomeStudent");
+        if (welcomeEl) {
+            welcomeEl.innerText = "Welcome to Student Dashboard!";
+        }
 
-    let currentUsername = sessionStorage.getItem("studentUsername") || "student";
+        db.collection("complaints")
+            .where("email", "==", user.email)
+            .onSnapshot(function (snapshot) {
+                studentTable.innerHTML = "";
+                const docs = snapshot.docs
+                    .map(doc => ({ id: doc.id, ...doc.data() }))
+                    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-    db.collection("complaints")
-        .orderBy("createdAt", "desc")
-        .onSnapshot(function (snapshot) {
-            studentTable.innerHTML = "";
-            snapshot.forEach(function (doc) {
-                const item = doc.data();
-                if (item.studentUsername !== currentUsername) return;
+                docs.forEach(function (item) {
+                    let imgHTML = item.image
+                        ? `<img src="${item.image}" alt="Complaint Image" class="complaint-thumb" onclick="openImage('${item.id}')">`
+                        : "No Image";
 
-                let imgHTML = item.image
-                    ? `<img src="${item.image}" alt="Complaint Image" class="complaint-thumb" onclick="openImage('${doc.id}')">`
-                    : "No Image";
-
-                studentTable.innerHTML += `
-                <tr>
-                    <td>${escapeHTML(item.title)}</td>
-                    <td>${escapeHTML(item.category)}</td>
-                    <td>${escapeHTML(item.location)}</td>
-                    <td>${imgHTML}</td>
-                    <td>${escapeHTML(item.status)}</td>
-                </tr>
-                `;
+                    studentTable.innerHTML += `
+                    <tr>
+                        <td>${escapeHTML(item.title)}</td>
+                        <td>${escapeHTML(item.category)}</td>
+                        <td>${escapeHTML(item.location)}</td>
+                        <td>${imgHTML}</td>
+                        <td>${escapeHTML(item.status)}</td>
+                    </tr>
+                    `;
+                });
             });
-        });
+    });
 }
 
 // ---------- ADMIN DASHBOARD ----------
 const adminTable = document.getElementById("adminComplaints");
 
 if (adminTable) {
-    if (sessionStorage.getItem("userRole") !== "admin") {
-        window.location.href = "index.html";
-    }
-
-    displayComplaints();
+    auth.onAuthStateChanged(function (user) {
+        if (!user || !ADMIN_EMAILS.includes(user.email.toLowerCase())) {
+            window.location.href = "index.html";
+            return;
+        }
+        displayComplaints();
+    });
 }
 
 function displayComplaints() {
@@ -371,6 +337,7 @@ function displayComplaints() {
                             <option ${item.status === "Resolved" ? "selected" : ""}>Resolved</option>
                         </select>
                     </td>
+                    <td><button onclick="deleteComplaint('${docId}')" style="background:red;">Delete</button></td>
                 </tr>
                 `;
             });
@@ -382,6 +349,15 @@ async function updateStatus(docId, status) {
         await db.collection("complaints").doc(docId).update({ status: status });
     } catch (err) {
         alert("Status update failed: " + err.message);
+    }
+}
+
+async function deleteComplaint(docId) {
+    if (!confirm("Kya aap is complaint ko delete karna chahte hain?")) return;
+    try {
+        await db.collection("complaints").doc(docId).delete();
+    } catch (err) {
+        alert("Delete failed: " + err.message);
     }
 }
 
