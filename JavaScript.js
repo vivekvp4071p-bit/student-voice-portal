@@ -15,7 +15,7 @@ const auth = firebase.auth();
 
 // Replace this with the EXACT admin email you just added in Firebase Authentication
 const ADMIN_EMAILS = [
-    "vivekvp4071@gmail.com"
+    "vivekvp4071p@gmail.com"
 ];
 
 // ---------- ROLE SWITCH ----------
