@@ -9,49 +9,61 @@
 <body>
 
 <header>
-
     <h2>Student Voice</h2>
-
     <nav>
         <a href="Student_login.html">Dashboard</a>
         <button onclick="logout()">Logout</button>
     </nav>
-
 </header>
 
-<div class="form-container">
+<div class="form-container wide-container">
 
     <h1>College Complaints</h1>
 
     <form id="complaintForm">
+        <div class="form-grid">
 
-        <label>Select Category:</label>
-        <select id="category" required>
-            <option value="">Select Category</option>
-            <option>College</option>
-            <option>Hostel</option>
-            <option>Mess</option>
-        </select>
+            <div class="form-group">
+                <label>Select Category:</label>
+                <select id="category" required>
+                    <option value="">Select Category</option>
+                    <option>College</option>
+                    <option>Hostel</option>
+                    <option>Mess</option>
+                </select>
+            </div>
 
-        <label>Issue Title:</label>
-        <input type="text" id="title" required>
+            <div class="form-group">
+                <label>Location / Room:</label>
+                <input type="text" id="location" required>
+            </div>
 
-        <label>Location / Room:</label>
-        <input type="text" id="location" required>
+            <div class="form-group full-width">
+                <label>Issue Title:</label>
+                <input type="text" id="title" required>
+            </div>
 
-        <label>Describe Your Complaint:</label>
-        <textarea id="description" rows="5" required></textarea>
+            <div class="form-group full-width">
+                <label>Describe Your Complaint:</label>
+                <textarea id="description" rows="4" required></textarea>
+            </div>
 
-        <label>Upload Image (Optional):</label>
-        <input type="file" id="complaintImage" accept="image/*" >
-        <img id="imagePreview" style="display:none; max-width:100%; margin-top:10px; border-radius:6px; border:1px solid #333;" alt="Preview">
-        <p style="text-align: left; font-size: smaller;">Upload Image Less than 5MB</p>
+            <div class="form-group full-width">
+                <label>Upload Image (Optional):</label>
+                <input type="file" id="complaintImage" accept="image/*">
+                <img id="imagePreview" style="display:none; max-width:100%; margin-top:10px; border-radius:6px; border:1px solid #333;" alt="Preview">
+                <p style="text-align: left; font-size: smaller;">Upload Image Less than 5MB</p>
+            </div>
 
-        <button type="submit">Submit Complaint</button>
+            <div class="form-group full-width">
+                <button type="submit">Submit Complaint</button>
+            </div>
 
+        </div>
     </form>
 
 </div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>

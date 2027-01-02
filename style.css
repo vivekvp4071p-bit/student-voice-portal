@@ -1,4 +1,3 @@
-
 * {
     box-sizing: border-box;
 }
@@ -11,7 +10,7 @@ body {
 }
 
 header {
-    background:aqua;
+    background: aqua;
     color: black;
     padding: 15px 30px;
     display: flex;
@@ -43,14 +42,51 @@ nav button {
     background: wheat;
     width: 380px;
     max-width: 92%;
-    margin: 50px auto;
+    margin: 40px auto;
     padding: 30px;
     border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
 }
 
 .login-container {
     text-align: center;
+}
+
+/* Wider container for 2-column forms */
+.wide-container {
+    width: 720px;
+    max-width: 94%;
+    text-align: left;
+}
+
+.wide-container h1,
+.wide-container > p,
+.wide-container hr {
+    text-align: center;
+}
+
+/* 2-Column Grid Layout */
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 20px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.form-grid label {
+    margin: 4px 0 6px;
+}
+
+.form-grid .password-box {
+    margin-bottom: 0;
 }
 
 .role-buttons {
@@ -65,10 +101,17 @@ nav button {
     border: 1px solid black;
     border-radius: 10px;
     padding: 12px;
-    
     cursor: pointer;
     text-transform: uppercase;
     color: black;
+    transition: background 0.2s, color 0.2s;
+}
+
+.role-buttons button.active-role {
+    background: #263b5e;
+    color: white;
+    font-weight: bold;
+    border-color: #263b5e;
 }
 
 label {
@@ -142,31 +185,11 @@ td {
 
 th {
     background: #263b5e;
-    
     color: white;
-}
-
-.form-container {
-    width: 450px;
 }
 
 #error {
     color: red;
-}
-
-@media(max-width: 600px) {
-    header {
-        gap: 12px;
-    }
-
-    .container {
-        width: 95%;
-    }
-
-    .form-container,
-    .login-container {
-        padding: 20px;
-    }
 }
 
 .password-box {
@@ -206,6 +229,7 @@ th {
     cursor: pointer;
     line-height: 1;
 }
+
 .complaint-thumb {
     width: 70px;
     height: 70px;
@@ -215,13 +239,24 @@ th {
     border: 1px solid #333;
 }
 
-.role-buttons button {
-    transition: background 0.2s, color 0.2s;
-}
+/* Mobile Responsive */
+@media (max-width: 650px) {
+    header {
+        gap: 12px;
+    }
 
-.role-buttons button.active-role {
-    background: #263b5e;
-    color: white;
-    font-weight: bold;
-    border-color: #263b5e;
+    .container {
+        width: 95%;
+    }
+
+    .form-container,
+    .login-container,
+    .wide-container {
+        width: 94%;
+        padding: 20px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
 }

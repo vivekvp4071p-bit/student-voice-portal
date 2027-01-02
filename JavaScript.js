@@ -53,14 +53,23 @@ if (registerForm) {
         let rollNo = document.getElementById("regRollNo").value.trim();
         let name = document.getElementById("regName").value.trim();
         let email = document.getElementById("regEmail").value.trim().toLowerCase();
+        let mobile = document.getElementById("regMobile").value.trim();
         let gender = document.getElementById("regGender").value;
         let branch = document.getElementById("regBranch").value;
         let division = document.getElementById("regDivision").value;
         let username = document.getElementById("regUsername").value.trim();
         let password = document.getElementById("regPassword").value;
+        let confirmPassword = document.getElementById("regConfirmPassword").value;
 
         let regError = document.getElementById("regError");
         regError.innerText = "";
+
+        if (password !== confirmPassword) {
+            regError.innerText = "Passwords do not match!";
+            return;
+        }
+
+        
 
         try {
             // 1. Create secure login in Firebase Auth
@@ -69,7 +78,7 @@ if (registerForm) {
 
             // 2. Save profile details in Firestore (NO password stored)
             await db.collection("students").doc(uid).set({
-                studentId, rollNo, name, email, gender, branch, division, username
+                studentId, rollNo, name, email, mobile, gender, branch, division, username
             });
 
             alert("Registration Successful! Please Login.");
@@ -137,6 +146,7 @@ if (loginForm) {
                 sessionStorage.setItem("studentId", s.studentId || "N/A");
                 sessionStorage.setItem("studentRollNo", s.rollNo || "N/A");
                 sessionStorage.setItem("studentEmail", user.email);
+                sessionStorage.setItem("studentMobile", s.mobile || "N/A");
                 sessionStorage.setItem("studentGender", s.gender || "N/A");
                 sessionStorage.setItem("studentBranch", s.branch || "N/A");
                 sessionStorage.setItem("studentDivision", s.division || "N/A");
@@ -222,6 +232,7 @@ if (complaintForm) {
                 rollNo: sessionStorage.getItem("studentRollNo") || "N/A",
                 student: sessionStorage.getItem("studentName") || "Student",
                 email: user.email,
+                mobile: sessionStorage.getItem("studentMobile") || "N/A",
                 gender: sessionStorage.getItem("studentGender") || "N/A",
                 branch: sessionStorage.getItem("studentBranch") || "N/A",
                 division: sessionStorage.getItem("studentDivision") || "N/A",
@@ -320,10 +331,8 @@ function displayComplaints() {
                     <td>${escapeHTML(item.studentId || "N/A")}</td>
                     <td>${escapeHTML(item.rollNo || "N/A")}</td>
                     <td>${escapeHTML(item.student)}</td>
-                    <td>${escapeHTML(item.branch || "N/A")}</td>
                     <td>${escapeHTML(item.division || "N/A")}</td>
                     <td>${escapeHTML(item.gender || "N/A")}</td>
-                    <td>${escapeHTML(item.email || "N/A")}</td>
                     <td>${escapeHTML(item.title)}</td>
                     <td>${escapeHTML(item.category)}</td>
                     <td>${escapeHTML(item.location)}</td>
@@ -353,7 +362,7 @@ async function updateStatus(docId, status) {
 }
 
 async function deleteComplaint(docId) {
-    if (!confirm("Kya aap is complaint ko delete karna chahte hain?")) return;
+    if (!confirm("Do you want to delete this complaint?")) return;
     try {
         await db.collection("complaints").doc(docId).delete();
     } catch (err) {
@@ -391,7 +400,7 @@ function togglePasswordVisibility() {
         button.setAttribute("aria-label", "Hide password");
     } else {
         password.type = "password";
-        button.textContent = "👁";
+        button.textContent = "👁️";
         button.setAttribute("aria-label", "Show password");
     }
 }
